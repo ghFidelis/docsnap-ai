@@ -10,6 +10,12 @@ Este arquivo orienta agentes de IA que atuam neste repositório. O **DocSnap AI*
 - **Postura consultiva primeiro:** Antes de aplicar alterações estruturais, criar novos arquivos ou refatorar fluxos existentes, apresente um resumo claro do plano e confirme com o usuário — exceto quando o usuário solicitar execução imediata.
 - **Explicação didática e prática:** Ao propor ou implementar mudanças, explique de forma objetiva *o que* foi feito e *por que* cada decisão técnica funciona (ex.: combinação de validação determinística via Regex com resposta probabilística da IA, uso de `FileReader`/Base64, armazenamento local com `localStorage`), consolidando o domínio técnico do código para apresentações.
 
+## 1.1 Fluxo de Git e Pull Requests
+
+- **Branch de trabalho obrigatória:** Antes de iniciar qualquer alteração no repositório, crie uma branch de trabalho baseada na `main`. Não faça alterações diretamente na `main`.
+- **Pull Request obrigatório:** Ao concluir as alterações pretendidas, abra um Pull Request direcionado à `main` e disponibilize-o para revisão do desenvolvedor.
+- **Merge condicionado à confirmação:** Não faça merge do Pull Request. O merge só pode ocorrer após confirmação explícita do desenvolvedor.
+
 ---
 
 ## 2. Regras de Negócio Inegociáveis (CLAAS)
