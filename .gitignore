@@ -1,0 +1,23 @@
+# Arquivos de sistema (Windows e macOS)
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores e IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs e arquivos temporários
+*.log
+*.tmp
+*.bak
+
+# Variáveis de ambiente locais (caso venham a ser usadas)
+.env
+.env.local
+
+# Controle local de pendências e contexto (não versionados)
+PENDENCIAS.md
+CONTEXTO_PROJETO.md

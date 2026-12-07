@@ -1,0 +1,140 @@
+const apiKeyInput = document.getElementById('apiKey');
+apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+apiKeyInput.addEventListener('input', () => {
+  localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
+});
+
+function setExemplo(texto) {
+  document.getElementById('expected').value = texto;
+}
+
+function previewImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const img = document.getElementById('preview');
+  img.src = URL.createObjectURL(file);
+  img.style.display = 'block';
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Regra de negócio determinística: valida se o código segue o padrão CL + 9 dígitos
+function validarCodigoClaas(codigo) {
+  if (!codigo) return false;
+  const limpo = codigo.replace(/\s+/g, '').toUpperCase();
+  return /^CL\d{9}$/.test(limpo);
+}
+
+async function analisarImagem() {
+  const apiKey = apiKeyInput.value.trim();
+  const expected = document.getElementById('expected').value.trim();
+  const file = document.getElementById('photo').files[0];
+  const btn = document.getElementById('btnAnalisar');
+
+  if (!apiKey) return alert('Cole sua chave API do Gemini primeiro!');
+  if (!file) return alert('Selecione ou tire uma foto da etiqueta!');
+
+  btn.disabled = true;
+  btn.textContent = 'Analisando com IA...';
+
+  try {
+    const base64Data = await fileToBase64(file);
+
+    const promptClaas = `Você é um conferente especialista em peças agrícolas CLAAS.
+Analise a etiqueta da imagem e compare com o pedido esperado: "${expected || 'Extrair código, descrição em inglês/português e quantidade ST'}".
+Regras importantes:
+- O código da peça CLAAS começa com "CL" seguido de 9 dígitos numéricos (ex: CL000123456). Remova espaços extras ao formatar o código.
+- A quantidade vem no padrão alemão "ST" (Stück = peças), ex: "2 ST" significa 2 peças.
+- Traduza o nome da peça do inglês para o português técnico.
+
+Responda EXATAMENTE neste JSON puro:
+{
+  "aprovado": true ou false,
+  "campo1_label": "Código CLAAS",
+  "campo1_valor": "código no formato CLxxxxxxxxx ou Não identificado",
+  "campo2_label": "Peça (EN → PT)",
+  "campo2_valor": "Nome em Inglês → Tradução em Português",
+  "campo3_label": "Quantidade",
+  "campo3_valor": "ex: 2 ST (2 peças)",
+  "resumo": "parecer objetivo em 2 linhas sobre a conferência",
+  "ocorrencia": "se aprovado for false, escreva mensagem formal curta para o supervisor relatando a divergência. Se true, deixe vazio."
+}`;
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: promptClaas },
+              { inline_data: { mime_type: file.type, data: base64Data } }
+            ]
+          }],
+          generationConfig: { response_mime_type: "application/json" }
+        })
+      }
+    );
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const result = JSON.parse(data.candidates[0].content.parts[0].text);
+    exibirResultado(result);
+
+  } catch (err) {
+    alert('Erro ao analisar: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Analisar Etiqueta com IA';
+  }
+}
+
+function exibirResultado(result) {
+  const card = document.getElementById('resultadoCard');
+  const badge = document.getElementById('statusBadge');
+  const regexTag = document.getElementById('regexTag');
+  const dadosGrid = document.getElementById('dadosExtraidos');
+  const parecer = document.getElementById('parecerTexto');
+  const ocorrenciaBox = document.getElementById('ocorrenciaBox');
+  const ocorrenciaTexto = document.getElementById('ocorrenciaTexto');
+
+  card.style.display = 'block';
+  card.className = 'card ' + (result.aprovado ? 'status-ok' : 'status-erro');
+  badge.className = 'badge ' + (result.aprovado ? 'badge-ok' : 'badge-erro');
+  badge.textContent = result.aprovado ? '✅ CONFERÊNCIA APROVADA' : '⚠️ DIVERGÊNCIA DETECTADA';
+
+  // Validação determinística do código CLAAS via Regex (CL + 9 dígitos)
+  const valido = validarCodigoClaas(result.campo1_valor);
+  regexTag.style.display = 'inline-block';
+  regexTag.textContent = valido ? '✔ Padrão CL+9 dígitos OK' : '⚠ Formato CL inválido';
+
+  dadosGrid.innerHTML = `
+    <strong>${result.campo1_label}:</strong> ${result.campo1_valor}<br>
+    <strong>${result.campo2_label}:</strong> ${result.campo2_valor}<br>
+    <strong>${result.campo3_label}:</strong> ${result.campo3_valor}
+  `;
+
+  parecer.textContent = result.resumo;
+
+  if (!result.aprovado && result.ocorrencia) {
+    ocorrenciaBox.style.display = 'block';
+    ocorrenciaTexto.textContent = result.ocorrencia;
+  } else {
+    ocorrenciaBox.style.display = 'none';
+  }
+}
+
+function copiarOcorrencia() {
+  const texto = document.getElementById('ocorrenciaTexto').textContent;
+  navigator.clipboard.writeText(texto);
+  alert('Texto de ocorrência copiado! Pronto para colar no WhatsApp ou e-mail.');
+}

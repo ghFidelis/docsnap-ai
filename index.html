@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocSnap AI — Conferência Logística</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>📦 DocSnap AI</h1>
+      <p>Conferência de Peças CLAAS via Visão Computacional</p>
+    </header>
+
+    <!-- Configuração da Chave API -->
+    <div class="card">
+      <label for="apiKey">🔑 Chave API Gemini (salva apenas no seu dispositivo)</label>
+      <input type="password" id="apiKey" placeholder="Cole sua chave AIzaSy..." />
+    </div>
+
+    <!-- Passo 1: O que conferir -->
+    <div class="card">
+      <label for="expected" id="labelExpected">1. Pedido esperado na separação:</label>
+      <textarea id="expected" placeholder="Ex: CL000654321 - 2 ST (Tapered Roller Bearing)"></textarea>
+      <div class="chips" id="chipsContainer">
+        <button type="button" class="chip" onclick="setExemplo('Conferir código CL + 9 dígitos, traduzir peça do inglês e validar quantidade em ST')">Leitura Padrão CLAAS</button>
+        <button type="button" class="chip" onclick="setExemplo('Pedido esperado: CL000654321 | Quantidade: 2 ST')">Conferir CL000654321 (2 ST)</button>
+      </div>
+    </div>
+
+    <!-- Passo 2: Captura da Etiqueta -->
+    <div class="card">
+      <label for="photo">2. Fotografe ou anexe a etiqueta / embalagem:</label>
+      <label for="photo" class="upload-box">
+        📷 Abrir Câmera ou Escolher Foto
+      </label>
+      <input type="file" id="photo" accept="image/*" capture="environment" onchange="previewImage(event)" hidden />
+      <img id="preview" alt="Prévia da etiqueta" />
+      <button id="btnAnalisar" class="btn-primary" onclick="analisarImagem()">Analisar Etiqueta com IA</button>
+    </div>
+
+    <!-- Passo 3: Resultado da Análise -->
+    <div id="resultadoCard" class="card" style="display: none;">
+      <div class="result-header">
+        <span id="statusBadge" class="badge"></span>
+        <span id="regexTag" class="regex-tag" style="display: none;"></span>
+      </div>
+      <div id="dadosExtraidos" class="dados-grid"></div>
+      <p id="parecerTexto" class="parecer"></p>
+
+      <div id="ocorrenciaBox" class="ocorrencia-box" style="display: none;">
+        <strong>📋 Relatório de Ocorrência Pronto:</strong>
+        <p id="ocorrenciaTexto"></p>
+        <button class="btn-copy" onclick="copiarOcorrencia()">Copiar Texto para Supervisor</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
