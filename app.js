@@ -1,8 +1,19 @@
 const apiKeyInput = document.getElementById('apiKey');
+const toggleApiKeyBtn = document.getElementById('toggleApiKey');
+
 apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
 apiKeyInput.addEventListener('input', () => {
   localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
 });
+
+if (toggleApiKeyBtn) {
+  toggleApiKeyBtn.addEventListener('click', () => {
+    const oculta = apiKeyInput.type === 'password';
+    apiKeyInput.type = oculta ? 'text' : 'password';
+    toggleApiKeyBtn.textContent = oculta ? '🙈' : '👁️';
+    toggleApiKeyBtn.setAttribute('aria-label', oculta ? 'Ocultar chave API' : 'Mostrar chave API');
+  });
+}
 
 function setExemplo(texto) {
   document.getElementById('expected').value = texto;
@@ -107,13 +118,18 @@ function exibirResultado(result) {
   const ocorrenciaBox = document.getElementById('ocorrenciaBox');
   const ocorrenciaTexto = document.getElementById('ocorrenciaTexto');
 
-  card.style.display = 'block';
-  card.className = 'card ' + (result.aprovado ? 'status-ok' : 'status-erro');
-  badge.className = 'badge ' + (result.aprovado ? 'badge-ok' : 'badge-erro');
-  badge.textContent = result.aprovado ? '✅ CONFERÊNCIA APROVADA' : '⚠️ DIVERGÊNCIA DETECTADA';
-
   // Validação determinística do código CLAAS via Regex (CL + 9 dígitos)
   const valido = validarCodigoClaas(result.campo1_valor);
+  const aprovadoFinal = Boolean(result.aprovado) && valido;
+  const ocorrenciaFinal = (result.ocorrencia || '').trim() || (!valido
+    ? `Divergência detectada na conferência da etiqueta CLAAS: o código extraído ("${result.campo1_valor || 'não identificado'}") não atende ao padrão obrigatório CL + 9 dígitos.`
+    : '');
+
+  card.style.display = 'block';
+  card.className = 'card ' + (aprovadoFinal ? 'status-ok' : 'status-erro');
+  badge.className = 'badge ' + (aprovadoFinal ? 'badge-ok' : 'badge-erro');
+  badge.textContent = aprovadoFinal ? '✅ CONFERÊNCIA APROVADA' : '⚠️ DIVERGÊNCIA DETECTADA';
+
   regexTag.style.display = 'inline-block';
   regexTag.textContent = valido ? '✔ Padrão CL+9 dígitos OK' : '⚠ Formato CL inválido';
 
@@ -125,9 +141,9 @@ function exibirResultado(result) {
 
   parecer.textContent = result.resumo;
 
-  if (!result.aprovado && result.ocorrencia) {
+  if (!aprovadoFinal && ocorrenciaFinal) {
     ocorrenciaBox.style.display = 'block';
-    ocorrenciaTexto.textContent = result.ocorrencia;
+    ocorrenciaTexto.textContent = ocorrenciaFinal;
   } else {
     ocorrenciaBox.style.display = 'none';
   }

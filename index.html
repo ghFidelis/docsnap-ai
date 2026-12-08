@@ -16,7 +16,10 @@
     <!-- Configuração da Chave API -->
     <div class="card">
       <label for="apiKey">🔑 Chave API Gemini (salva apenas no seu dispositivo)</label>
-      <input type="password" id="apiKey" placeholder="Cole sua chave AIzaSy..." />
+      <div class="input-with-action">
+        <input type="password" id="apiKey" placeholder="Cole sua chave AIzaSy..." />
+        <button type="button" id="toggleApiKey" class="btn-toggle-key" aria-label="Mostrar chave API">👁️</button>
+      </div>
     </div>
 
     <!-- Passo 1: O que conferir -->
