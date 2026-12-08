@@ -228,3 +228,66 @@ textarea {
 .btn-toggle-key:active {
   background: #334155;
 }
+
+.historico-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.btn-clear {
+  background: transparent;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.btn-clear:active {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.historico-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.historico-vazio {
+  color: #64748b;
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.historico-item {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-left: 4px solid #334155;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+}
+
+.historico-item.ok {
+  border-left-color: #22c55e;
+}
+
+.historico-item.erro {
+  border-left-color: #ef4444;
+}
+
+.historico-topo {
+  display: flex;
+  justify-content: space-between;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  margin-bottom: 4px;
+}

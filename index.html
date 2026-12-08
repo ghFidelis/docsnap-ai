@@ -58,6 +58,15 @@
         <button class="btn-copy" onclick="copiarOcorrencia()">Copiar Texto para Supervisor</button>
       </div>
     </div>
+
+    <!-- Histórico do Turno -->
+    <div id="historicoCard" class="card">
+      <div class="historico-header">
+        <strong>🕒 Histórico do Turno (últimas 10)</strong>
+        <button type="button" id="btnLimparHistorico" class="btn-clear" onclick="limparHistorico()">Limpar</button>
+      </div>
+      <ul id="historicoLista" class="historico-lista"></ul>
+    </div>
   </div>
 
   <script src="app.js"></script>

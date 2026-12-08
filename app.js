@@ -147,6 +147,14 @@ function exibirResultado(result) {
   } else {
     ocorrenciaBox.style.display = 'none';
   }
+
+  salvarNoHistorico({
+    horario: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+    aprovado: aprovadoFinal,
+    codigo: result.campo1_valor || 'Não identificado',
+    descricao: result.campo2_valor || '-',
+    quantidade: result.campo3_valor || '-'
+  });
 }
 
 function copiarOcorrencia() {
@@ -154,3 +162,51 @@ function copiarOcorrencia() {
   navigator.clipboard.writeText(texto);
   alert('Texto de ocorrência copiado! Pronto para colar no WhatsApp ou e-mail.');
 }
+
+const HISTORICO_KEY = 'docsnap_historico';
+const MAX_HISTORICO = 10;
+
+function carregarHistorico() {
+  try {
+    const bruto = localStorage.getItem(HISTORICO_KEY);
+    return bruto ? JSON.parse(bruto) : [];
+  } catch {
+    return [];
+  }
+}
+
+function salvarNoHistorico(registro) {
+  const lista = carregarHistorico();
+  lista.unshift(registro);
+  localStorage.setItem(HISTORICO_KEY, JSON.stringify(lista.slice(0, MAX_HISTORICO)));
+  renderizarHistorico();
+}
+
+function renderizarHistorico() {
+  const ul = document.getElementById('historicoLista');
+  if (!ul) return;
+
+  const lista = carregarHistorico();
+  if (lista.length === 0) {
+    ul.innerHTML = '<li class="historico-vazio">Nenhuma conferência registrada neste turno.</li>';
+    return;
+  }
+
+  ul.innerHTML = lista.map((item) => `
+    <li class="historico-item ${item.aprovado ? 'ok' : 'erro'}">
+      <div class="historico-topo">
+        <span>${item.aprovado ? '✅ Aprovado' : '⚠️ Divergência'}</span>
+        <span>${item.horario}</span>
+      </div>
+      <strong>${item.codigo}</strong> — ${item.quantidade}<br>
+      <span>${item.descricao}</span>
+    </li>
+  `).join('');
+}
+
+function limparHistorico() {
+  localStorage.removeItem(HISTORICO_KEY);
+  renderizarHistorico();
+}
+
+renderizarHistorico();
