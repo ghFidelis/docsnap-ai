@@ -86,6 +86,15 @@ textarea {
   background: #475569;
 }
 
+.upload-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.upload-actions .upload-box {
+  flex: 1;
+}
+
 .upload-box {
   display: block;
   text-align: center;

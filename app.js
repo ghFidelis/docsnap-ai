@@ -19,9 +19,12 @@ function setExemplo(texto) {
   document.getElementById('expected').value = texto;
 }
 
+let selectedFile = null;
+
 function previewImage(event) {
   const file = event.target.files[0];
   if (!file) return;
+  selectedFile = file;
   const img = document.getElementById('preview');
   img.src = URL.createObjectURL(file);
   img.style.display = 'block';
@@ -46,7 +49,7 @@ function validarCodigoClaas(codigo) {
 async function analisarImagem() {
   const apiKey = apiKeyInput.value.trim();
   const expected = document.getElementById('expected').value.trim();
-  const file = document.getElementById('photo').files[0];
+  const file = selectedFile;
   const btn = document.getElementById('btnAnalisar');
 
   if (!apiKey) return alert('Cole sua chave API do Gemini primeiro!');
