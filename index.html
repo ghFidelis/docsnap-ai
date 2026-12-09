@@ -38,11 +38,17 @@
 
     <!-- Passo 2: Captura da Etiqueta -->
     <div class="card">
-      <label for="photo">2. Fotografe ou anexe a etiqueta / embalagem:</label>
-      <label for="photo" class="upload-box">
-        📷 Abrir Câmera ou Escolher Foto
-      </label>
-      <input type="file" id="photo" accept="image/*" capture="environment" onchange="previewImage(event)" hidden />
+      <label>2. Fotografe ou anexe a etiqueta / embalagem:</label>
+      <div class="upload-actions">
+        <label for="photoCamera" class="upload-box">
+          📷 Tirar Foto
+        </label>
+        <label for="photoGallery" class="upload-box">
+          🖼️ Galeria
+        </label>
+      </div>
+      <input type="file" id="photoCamera" accept="image/*" capture="environment" onchange="previewImage(event)" hidden />
+      <input type="file" id="photoGallery" accept="image/*" onchange="previewImage(event)" hidden />
       <img id="preview" alt="Prévia da etiqueta" />
       <button id="btnAnalisar" class="btn-primary" onclick="analisarImagem()">Analisar Etiqueta com IA</button>
     </div>
