@@ -1,5 +1,7 @@
 # DocSnap AI
 
+**Acesse o aplicativo:** [https://ghfidelis.github.io/docsnap-ai/](https://ghfidelis.github.io/docsnap-ai/)
+
 Aplicativo web **mobile-first** de conferência logística para peças agrícolas **CLAAS**, utilizando visão computacional via API do Google Gemini diretamente no navegador (100% client-side).
 
 ---
@@ -24,6 +26,14 @@ O projeto é **100% Vanilla** (HTML5, CSS3 e JavaScript ES6+), sem frameworks, b
 3. **Análise Multimodal (Gemini):** Uma requisição `POST` via `fetch` é enviada diretamente ao endpoint `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent` com `generationConfig: { response_mime_type: "application/json" }`.
 4. **Validação Determinística:** Além da resposta probabilística da IA, todo código extraído passa obrigatoriamente pela função `validarCodigoClaas` com Regex `/^CL\d{9}$/` (após remoção de espaços e conversão para maiúsculas), garantindo conformidade estrita com o padrão CLAAS.
 5. **Resultado e Ocorrência:** O card de resultado exibe o status (`status-ok` ou `status-erro`), os campos estruturados e, se houver reprovação, uma caixa copiável com o texto da ocorrência.
+
+### Histórico do Turno
+
+O aplicativo mantém um **Histórico do Turno** local no navegador para que o conferente possa acompanhar rapidamente as conferências já realizadas (código CLAAS, status de aprovação e resumo), facilitando a revisão de itens durante o expediente sem depender de servidor.
+
+### Suporte a PWA Instalável
+
+O **DocSnap AI** possui suporte a **PWA (Progressive Web App)** instalável, permitindo adicionar o aplicativo diretamente à tela inicial do smartphone (Android/iOS) a partir do navegador em HTTPS, oferecendo experiência em tela cheia e acesso rápido no dia a dia da operação.
 
 ### Estrutura de Arquivos
 
