@@ -82,6 +82,13 @@ textarea {
   background: #334155;
 }
 
+.privacy-note {
+  color: #94a3b8;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  margin: 8px 0 0;
+}
+
 .chips {
   display: flex;
   gap: 6px;

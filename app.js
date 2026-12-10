@@ -20,11 +20,7 @@ function setExemplo(texto) {
 }
 
 // Extrai apenas código CL + 9 dígitos, nome da peça e quantidade em ST de textos copiados do ERP
-function extrairItensPedido() {
-  const textarea = document.getElementById('expected');
-  const texto = textarea.value.trim();
-  if (!texto) return;
-
+function limparItensPedido(texto) {
   const linhas = texto.split(/\r?\n/);
   const itensLimpos = [];
 
@@ -33,44 +29,89 @@ function extrairItensPedido() {
     if (!matchCodigo) continue;
 
     const codigo = matchCodigo[0].replace(/\s+/g, '').toUpperCase();
+    const matchQtd = linha.match(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)\s*$/i);
+    if (!matchQtd) continue;
+    const quantidade = parseFloat(matchQtd[1].replace(',', '.'));
+    if (Number.isNaN(quantidade)) continue;
 
-    // Extrai a quantidade real no final da linha (evita capturar item sequencial 01, 02 ou peso)
-    let quantidadeStr = '';
-    const matchQtd = linha.match(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)?\s*$/i);
-    if (matchQtd) {
-      const num = parseFloat(matchQtd[1].replace(',', '.'));
-      if (!Number.isNaN(num)) {
-        quantidadeStr = `${num} ST`;
-      }
-    }
-
-    // Extrai apenas o nome da peça após o código CL e antes do código entre parênteses (ou ruídos de ERP)
     const aposCodigo = linha.slice(linha.indexOf(matchCodigo[0]) + matchCodigo[0].length);
-    const antesParenteses = aposCodigo.split('(')[0];
-    const nomePeca = antesParenteses
-      .replace(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)?\s*$/i, ' ')
+    const nomePeca = aposCodigo.split('(')[0]
+      .replace(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)\s*$/i, ' ')
       .replace(/\b\d{4}\.\d{2}\.\d{2}\b/g, ' ')
       .replace(/\b\d{8}\b/g, ' ')
       .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr)\b/gi, ' ')
+      .replace(/(?:R\$|USD|EUR|€|\$)\s*\d[\d.,]*/gi, ' ')
       .replace(/[|;\t]+/g, ' ')
       .replace(/^\s*[-–—]+\s*|\s*[-–—]+\s*$/g, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
 
-    const partes = [codigo];
-    if (nomePeca) partes.push(nomePeca);
-    if (quantidadeStr) partes.push(quantidadeStr);
-
-    itensLimpos.push(partes.join(' - '));
+    if (!nomePeca) continue;
+    itensLimpos.push(`${codigo} - ${nomePeca} - ${quantidade} ST`);
   }
 
+  return itensLimpos;
+}
+
+function extrairItensPedido() {
+  const textarea = document.getElementById('expected');
+  const texto = textarea.value.trim();
+  if (!texto) return;
+
+  const itensLimpos = limparItensPedido(texto);
   if (itensLimpos.length === 0) {
-    alert('Nenhum código CLAAS (CL + 9 dígitos) encontrado no texto.');
+    alert('Nenhum item completo (código CLAAS, descrição e quantidade ST) encontrado no texto.');
+    return;
+  }
+  textarea.value = itensLimpos.join('\n');
+}
+
+async function importarChecklistPdf(event) {
+  const arquivo = event.target.files[0];
+  event.target.value = '';
+  if (!arquivo) return;
+  if (!window.pdfjsLib) {
+    alert('Não foi possível carregar o leitor de PDF. Verifique sua conexão e tente novamente.');
     return;
   }
 
-  textarea.value = itensLimpos.join('\n');
+  const botao = document.getElementById('btnImportarChecklist');
+  botao.disabled = true;
+  botao.textContent = 'Lendo checklist...';
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+    const linhas = [];
+    for (let numeroPagina = 1; numeroPagina <= pdf.numPages; numeroPagina += 1) {
+      const pagina = await pdf.getPage(numeroPagina);
+      const conteudo = await pagina.getTextContent();
+      const linhasPagina = new Map();
+      for (const item of conteudo.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const y = item.transform[5];
+        if (!linhasPagina.has(y)) linhasPagina.set(y, []);
+        linhasPagina.get(y).push({ x: item.transform[4], texto: item.str.trim() });
+      }
+      const linhasOrdenadas = [...linhasPagina.entries()]
+        .sort((a, b) => b[0] - a[0])
+        .map(([, itens]) => itens.sort((a, b) => a.x - b.x).map((item) => item.texto).join(' '));
+      linhas.push(...linhasOrdenadas);
+    }
+
+    const itensLimpos = limparItensPedido(linhas.join('\n'));
+    if (itensLimpos.length === 0) {
+      alert('Nenhum item completo (CL + 9 dígitos, descrição e quantidade ST) encontrado no PDF.');
+      return;
+    }
+    document.getElementById('expected').value = itensLimpos.join('\n');
+  } catch (erro) {
+    alert(`Não foi possível ler o PDF: ${erro.message}`);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = '📄 Importar checklist (PDF)';
+  }
 }
+
+document.getElementById('checklistPdf').addEventListener('change', importarChecklistPdf);
 
 let selectedFile = null;
 
