@@ -34,27 +34,24 @@ function extrairItensPedido() {
 
     const codigo = matchCodigo[0].replace(/\s+/g, '').toUpperCase();
 
-    // Remove o código e ruídos comuns de ERP (NCM, peso, almoxarifado/localização)
-    let restante = linha
-      .replace(matchCodigo[0], ' ')
-      .replace(/\b\d{4}\.\d{2}\.\d{2}\b/g, ' ') // NCM com pontos
-      .replace(/\b\d{8}\b/g, ' ') // NCM 8 dígitos
-      .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr)\b/gi, ' ') // Peso
-      .replace(/\b(?:ALM|DEP|LOC|RUA|PRAT|END)[A-Z0-9-]*\b/gi, ' '); // Almoxarifado/localização
-
-    // Extrai quantidade (ex: 2,00 | 2.00 | 2 ST | 2 PC)
+    // Extrai a quantidade real no final da linha (evita capturar item sequencial 01, 02 ou peso)
     let quantidadeStr = '';
-    const matchQtd = restante.match(/(?:^|[\s|;\t-])(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)?(?=$|[\s|;\t-])/i);
+    const matchQtd = linha.match(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)?\s*$/i);
     if (matchQtd) {
       const num = parseFloat(matchQtd[1].replace(',', '.'));
       if (!Number.isNaN(num)) {
         quantidadeStr = `${num} ST`;
-        restante = restante.replace(matchQtd[0], ' ');
       }
     }
 
-    // Limpa separadores e espaços extras para obter o nome da peça
-    const nomePeca = restante
+    // Extrai apenas o nome da peça após o código CL e antes do código entre parênteses (ou ruídos de ERP)
+    const aposCodigo = linha.slice(linha.indexOf(matchCodigo[0]) + matchCodigo[0].length);
+    const antesParenteses = aposCodigo.split('(')[0];
+    const nomePeca = antesParenteses
+      .replace(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)?\s*$/i, ' ')
+      .replace(/\b\d{4}\.\d{2}\.\d{2}\b/g, ' ')
+      .replace(/\b\d{8}\b/g, ' ')
+      .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr)\b/gi, ' ')
       .replace(/[|;\t]+/g, ' ')
       .replace(/^\s*[-–—]+\s*|\s*[-–—]+\s*$/g, '')
       .replace(/\s{2,}/g, ' ')
