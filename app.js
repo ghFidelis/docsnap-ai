@@ -19,6 +19,62 @@ function setExemplo(texto) {
   document.getElementById('expected').value = texto;
 }
 
+// Extrai apenas código CL + 9 dígitos, nome da peça e quantidade em ST de textos copiados do ERP
+function extrairItensPedido() {
+  const textarea = document.getElementById('expected');
+  const texto = textarea.value.trim();
+  if (!texto) return;
+
+  const linhas = texto.split(/\r?\n/);
+  const itensLimpos = [];
+
+  for (const linha of linhas) {
+    const matchCodigo = linha.match(/CL\s*\d{9}/i);
+    if (!matchCodigo) continue;
+
+    const codigo = matchCodigo[0].replace(/\s+/g, '').toUpperCase();
+
+    // Remove o código e ruídos comuns de ERP (NCM, peso, almoxarifado/localização)
+    let restante = linha
+      .replace(matchCodigo[0], ' ')
+      .replace(/\b\d{4}\.\d{2}\.\d{2}\b/g, ' ') // NCM com pontos
+      .replace(/\b\d{8}\b/g, ' ') // NCM 8 dígitos
+      .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr)\b/gi, ' ') // Peso
+      .replace(/\b(?:ALM|DEP|LOC|RUA|PRAT|END)[A-Z0-9-]*\b/gi, ' '); // Almoxarifado/localização
+
+    // Extrai quantidade (ex: 2,00 | 2.00 | 2 ST | 2 PC)
+    let quantidadeStr = '';
+    const matchQtd = restante.match(/(?:^|[\s|;\t-])(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)?(?=$|[\s|;\t-])/i);
+    if (matchQtd) {
+      const num = parseFloat(matchQtd[1].replace(',', '.'));
+      if (!Number.isNaN(num)) {
+        quantidadeStr = `${num} ST`;
+        restante = restante.replace(matchQtd[0], ' ');
+      }
+    }
+
+    // Limpa separadores e espaços extras para obter o nome da peça
+    const nomePeca = restante
+      .replace(/[|;\t]+/g, ' ')
+      .replace(/^\s*[-–—]+\s*|\s*[-–—]+\s*$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+    const partes = [codigo];
+    if (nomePeca) partes.push(nomePeca);
+    if (quantidadeStr) partes.push(quantidadeStr);
+
+    itensLimpos.push(partes.join(' - '));
+  }
+
+  if (itensLimpos.length === 0) {
+    alert('Nenhum código CLAAS (CL + 9 dígitos) encontrado no texto.');
+    return;
+  }
+
+  textarea.value = itensLimpos.join('\n');
+}
+
 let selectedFile = null;
 
 function previewImage(event) {

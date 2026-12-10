@@ -30,6 +30,7 @@
     <div class="card">
       <label for="expected" id="labelExpected">1. Pedido esperado na separação:</label>
       <textarea id="expected" placeholder="Ex: CL000654321 - 2 ST (Tapered Roller Bearing)"></textarea>
+      <button type="button" id="btnExtrairItens" class="btn-extract" onclick="extrairItensPedido()">🧹 Extrair itens do pedido</button>
       <div class="chips" id="chipsContainer">
         <button type="button" class="chip" onclick="setExemplo('Conferir código CL + 9 dígitos, traduzir peça do inglês e validar quantidade em ST')">Leitura Padrão CLAAS</button>
         <button type="button" class="chip" onclick="setExemplo('Pedido esperado: CL000654321 | Quantidade: 2 ST')">Conferir CL000654321 (2 ST)</button>
