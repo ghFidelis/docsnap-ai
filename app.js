@@ -29,14 +29,15 @@ function limparItensPedido(texto) {
     if (!matchCodigo) continue;
 
     const codigo = matchCodigo[0].replace(/\s+/g, '').toUpperCase();
-    const matchQtd = linha.match(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)\s*$/i);
+    // Aceita quantidade decimal e unidade opcional, pois o PDF pode remover espaços.
+    const matchQtd = linha.match(/(\d+(?:[.,]\d+)?)(?:\s*(?:ST|PÇ|PC|UNID|UN))?\s*$/i);
     if (!matchQtd) continue;
     const quantidade = parseFloat(matchQtd[1].replace(',', '.'));
     if (Number.isNaN(quantidade)) continue;
 
-    const aposCodigo = linha.slice(linha.indexOf(matchCodigo[0]) + matchCodigo[0].length);
+    const aposCodigo = linha.slice(linha.search(/CL\s*\d{9}/i) + matchCodigo[0].length);
     const nomePeca = aposCodigo.split('(')[0]
-      .replace(/(\d+(?:[.,]\d+)?)\s*(?:ST|PÇ|PC|UNID|UN)\s*$/i, ' ')
+      .replace(/(\d+(?:[.,]\d+)?)(?:\s*(?:ST|PÇ|PC|UNID|UN))?\s*$/i, ' ')
       .replace(/\b\d{4}\.\d{2}\.\d{2}\b/g, ' ')
       .replace(/\b\d{8}\b/g, ' ')
       .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|gr)\b/gi, ' ')
@@ -84,16 +85,20 @@ async function importarChecklistPdf(event) {
     for (let numeroPagina = 1; numeroPagina <= pdf.numPages; numeroPagina += 1) {
       const pagina = await pdf.getPage(numeroPagina);
       const conteudo = await pagina.getTextContent();
-      const linhasPagina = new Map();
+      const itensPagina = [];
       for (const item of conteudo.items) {
         if (!item.str || !item.str.trim()) continue;
-        const y = item.transform[5];
-        if (!linhasPagina.has(y)) linhasPagina.set(y, []);
-        linhasPagina.get(y).push({ x: item.transform[4], texto: item.str.trim() });
+        itensPagina.push({ x: item.transform[4], y: item.transform[5], texto: item.str.trim() });
       }
-      const linhasOrdenadas = [...linhasPagina.entries()]
-        .sort((a, b) => b[0] - a[0])
-        .map(([, itens]) => itens.sort((a, b) => a.x - b.x).map((item) => item.texto).join(' '));
+      // O ERP pode posicionar colunas da mesma linha com pequenas diferenças de y.
+      const linhasPagina = [];
+      for (const item of itensPagina.sort((a, b) => b.y - a.y || a.x - b.x)) {
+        let linha = linhasPagina.find((candidata) => Math.abs(candidata.y - item.y) <= 3);
+        if (!linha) { linha = { y: item.y, itens: [] }; linhasPagina.push(linha); }
+        linha.itens.push(item);
+      }
+      const linhasOrdenadas = linhasPagina.sort((a, b) => b.y - a.y)
+        .map(({ itens }) => itens.sort((a, b) => a.x - b.x).map((item) => item.texto).join(''));
       linhas.push(...linhasOrdenadas);
     }
 
